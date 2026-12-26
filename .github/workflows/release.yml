@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ github.ref_name }}
+      PUBLISH_DIR: bin/Release/net10.0-windows/win-x64/publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check version and extract release notes
+        run: |
+          version="${TAG#v}"
+          project_version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' GotifyClient.csproj)"
+          if [[ "$project_version" != "$version" ]]; then
+            echo "::error::Tag $TAG does not match <Version>$project_version</Version> in GotifyClient.csproj"
+            exit 1
+          fi
+
+          # Windows checkouts use CRLF
+          changes="$(tr -d '\r' < CHANGELOG.md | awk -v heading="## [$version]" '
+            /^## \[/ || /^\[[^]]+\]: / { found = index($0, heading) == 1; next }
+            found')"
+          if [[ -z "${changes//[[:space:]]/}" ]]; then
+            echo "::error::CHANGELOG.md has no entries for $version"
+            exit 1
+          fi
+          printf 'No .NET runtime required - extract the zip and run GotifyClient.exe.\n%s\n' "$changes" > notes.md
+          cat notes.md
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+
+      - name: Show bundled .NET runtime
+        run: grep -a -o 'Microsoft\.NETCore\.App\.Runtime\.win-x64/[0-9.]*' "$PUBLISH_DIR/GotifyClient.exe" | sort -u
+
+      - name: Create zip
+        shell: pwsh
+        run: |
+          # Single-file publish leaves the native WPF DLLs next to the exe, the app needs them to start
+          $files = 'GotifyClient.exe', 'D3DCompiler_47_cor3.dll', 'PenImc_cor3.dll',
+            'PresentationNative_cor3.dll', 'vcruntime140_cor3.dll', 'wpfgfx_cor3.dll'
+          $actual = (Get-ChildItem $env:PUBLISH_DIR -Exclude *.pdb).Name
+          if (Compare-Object $files $actual) { throw "Unexpected publish output: $($actual -join ', ')" }
+          $zip = "GotifyClient-$env:TAG-win-x64.zip"
+          Compress-Archive -Path ($files | ForEach-Object { Join-Path $env:PUBLISH_DIR $_ }) -DestinationPath $zip
+          Get-FileHash $zip | Format-List
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "GotifyClient-$TAG-win-x64.zip" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file notes.md
