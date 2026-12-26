@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
 ### Added
 
 - Emoji are shown in color, except inside code blocks
@@ -137,7 +139,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Message timestamps
 
-[Unreleased]: https://github.com/combine-space/gotify-desktop-client/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/combine-space/gotify-desktop-client/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/combine-space/gotify-desktop-client/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/combine-space/gotify-desktop-client/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/combine-space/gotify-desktop-client/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/combine-space/gotify-desktop-client/compare/v1.2.0...v1.2.1
