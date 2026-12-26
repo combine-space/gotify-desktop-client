@@ -28,6 +28,8 @@ namespace GotifyClient.Tests
             app.UseWebSockets();
             app.Map("/stream", async (HttpContext context) =>
             {
+                TokenHeader = context.Request.Headers["X-Gotify-Key"];
+                QueryString = context.Request.QueryString.Value;
                 using var socket = await context.WebSockets.AcceptWebSocketAsync();
                 connections.Writer.TryWrite(socket);
                 // The socket closes as soon as the request handler returns
@@ -36,6 +38,8 @@ namespace GotifyClient.Tests
         }
 
         public string Url { get; private set; }
+        public string TokenHeader { get; private set; }
+        public string QueryString { get; private set; }
 
         public static async Task<FakeGotifyServer> StartAsync()
         {

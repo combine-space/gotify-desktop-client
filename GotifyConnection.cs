@@ -18,7 +18,9 @@ namespace GotifyClient
         public Task ConnectAsync(string serverUrl, string clientToken)
         {
             var wsUrl = serverUrl.Replace("https://", "wss://").Replace("http://", "ws://");
-            return webSocket.ConnectAsync(new Uri($"{wsUrl}/stream?token={clientToken}"), cts.Token);
+            // Unlike the URL, headers do not end up in server and proxy logs
+            webSocket.Options.SetRequestHeader("X-Gotify-Key", clientToken);
+            return webSocket.ConnectAsync(new Uri($"{wsUrl}/stream"), cts.Token);
         }
 
         // Runs until the connection ends. Returns true if it was lost, false if it was disposed.

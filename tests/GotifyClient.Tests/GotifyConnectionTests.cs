@@ -36,6 +36,13 @@ namespace GotifyClient.Tests
         }
 
         [Fact]
+        public void Sends_token_as_header_and_not_in_the_url()
+        {
+            Assert.Equal("test-token", server.TokenHeader);
+            Assert.Equal("", server.QueryString);
+        }
+
+        [Fact]
         public async Task Receives_short_message()
         {
             await SendAsync(Json("hello"));
