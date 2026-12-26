@@ -15,10 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Connection settings moved into the options menu, which now opens from a single right-aligned gear button
 - Settings moved to `%APPDATA%\GotifyClient\config.json`; an existing `gotify_config.json` is taken over and deleted on the first start. Going back to an older version requires entering the server URL and token again.
 
 ### Fixed
 
+- Token field and text in the connection settings were cut off
+- Blurry text throughout the window
 - Settings no longer depend on the folder the app is started from
 - A crash while saving can no longer damage the settings
 

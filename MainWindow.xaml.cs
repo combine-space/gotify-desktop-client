@@ -202,6 +202,7 @@ namespace GotifyClient
 
         private void ShowSettings_Click(object sender, RoutedEventArgs e)
         {
+            OptionsMenuPopup.IsOpen = false;
             SettingsOverlay.Visibility = Visibility.Visible;
             SettingsStatusText.Text = "";
         }
