@@ -1,0 +1,53 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":disableRateLimiting",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Renovate Dashboard 🤖"
+  },
+  "rebaseWhen": "conflicted",
+  "schedule": ["on saturday"],
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageExtra": "to {{newVersion}}",
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["major"],
+      "labels": ["type/major"]
+    },
+    {
+      "matchUpdateTypes": ["minor"],
+      "labels": ["type/minor"]
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "labels": ["type/patch"]
+    },
+    {
+      "description": "Merge GitHub Actions updates once the CI has passed, but not the .NET SDK",
+      "matchDepTypes": ["action"],
+      "addLabels": ["renovate/github-action"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "The SDK version in the workflows decides which .NET runtime is bundled with a release",
+      "matchDatasources": ["dotnet-version"],
+      "addLabels": ["renovate/dotnet"],
+      "semanticCommitType": "fix",
+      "prBodyNotes": [
+        "Updates the .NET runtime bundled with the app. Users only get it with a new release: after merging, bump `<Version>` in `GotifyClient.csproj` and add the runtime update to `CHANGELOG.md`."
+      ]
+    },
+    {
+      "description": "A new .NET major also needs a new TargetFramework in the project files",
+      "matchDatasources": ["dotnet-version"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
