@@ -81,8 +81,8 @@ namespace GotifyClient.Tests
         [InlineData(0, "#6B7280")]
         [InlineData(1, "#6B7280")]
         [InlineData(2, "#3B82F6")]
-        [InlineData(4, "#3B82F6")]
-        [InlineData(5, "#F59E0B")]
+        [InlineData(3, "#3B82F6")]
+        [InlineData(4, "#F59E0B")]
         [InlineData(7, "#F59E0B")]
         [InlineData(8, "#EF4444")]
         [InlineData(10, "#EF4444")]
@@ -91,49 +91,61 @@ namespace GotifyClient.Tests
             Assert.Equal(expected, new GotifyMessage { priority = priority }.PriorityColor);
         }
 
-        // Half a unit of margin keeps the results stable while the clock moves on
-        public static TheoryData<TimeSpan, string> RelativeTimes => new()
+        [Theory]
+        [InlineData(3, false)]
+        [InlineData(4, true)]
+        [InlineData(8, true)]
+        public void Only_higher_priorities_are_important(int priority, bool expected)
         {
-            { TimeSpan.FromSeconds(10), "Just now" },
-            { TimeSpan.FromMinutes(5.5), "5 min ago" },
-            { TimeSpan.FromHours(3.5), "3h ago" },
-            { TimeSpan.FromDays(2.5), "2d ago" },
-        };
+            Assert.Equal(expected, new GotifyMessage { priority = priority }.IsImportant);
+        }
 
         [Theory]
-        [MemberData(nameof(RelativeTimes))]
-        public void Relative_time_reflects_age(TimeSpan age, string expected)
+        [InlineData("Home Assistant", false)]
+        [InlineData("home assistant", false)]
+        [InlineData("Doorbell", true)]
+        public void Application_name_is_hidden_when_it_repeats_the_title(string title, bool expected)
         {
-            var message = new GotifyMessage { date = DateTime.UtcNow - age };
+            var message = new GotifyMessage { title = title, ApplicationName = "Home Assistant" };
 
-            message.UpdateRelativeTime();
+            Assert.Equal(expected, message.ShowAppName);
+        }
 
-            Assert.Equal(expected, message.RelativeTime);
+        [Fact]
+        public void Short_date_of_today_is_only_the_time()
+        {
+            var date = DateTime.Today.AddHours(12);
+
+            Assert.Equal(date.ToString("HH:mm"), new GotifyMessage { date = date }.ShortDate);
+        }
+
+        [Fact]
+        public void Short_date_of_an_earlier_day_includes_the_day()
+        {
+            var date = DateTime.Today.AddDays(-2).AddHours(12);
+
+            Assert.Equal(date.ToString("dd/MM HH:mm"), new GotifyMessage { date = date }.ShortDate);
         }
 
         [Fact]
         public void Date_without_timezone_is_treated_as_utc()
         {
-            var message = new GotifyMessage
-            {
-                date = DateTime.SpecifyKind(DateTime.UtcNow.AddMinutes(-5.5), DateTimeKind.Unspecified)
-            };
+            var utc = DateTime.UtcNow;
+            var message = new GotifyMessage { date = DateTime.SpecifyKind(utc, DateTimeKind.Unspecified) };
 
-            message.UpdateRelativeTime();
-
-            Assert.Equal("5 min ago", message.RelativeTime);
+            Assert.Equal(new GotifyMessage { date = utc }.Details, message.Details);
         }
 
         [Fact]
-        public void Updating_relative_time_notifies_the_ui()
+        public void Refreshing_the_short_date_notifies_the_ui()
         {
             var message = new GotifyMessage();
             var changed = new List<string>();
             message.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-            message.UpdateRelativeTime();
+            message.RefreshShortDate();
 
-            Assert.Equal([nameof(GotifyMessage.RelativeTime)], changed);
+            Assert.Equal([nameof(GotifyMessage.ShortDate)], changed);
         }
     }
 }

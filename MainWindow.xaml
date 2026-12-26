@@ -35,6 +35,82 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Colors belong in the style, a local value on the button would disable the hover trigger -->
+        <Style x:Key="HeaderButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SubtleButton}"/>
+                    <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ScrollBarPageButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Vertical">
+                    <Setter Property="Width" Value="12"/>
+                    <Setter Property="MinWidth" Value="12"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ScrollBar">
+                                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Style="{StaticResource ScrollBarPageButton}" Command="ScrollBar.PageUpCommand"/>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Style="{StaticResource ScrollBarPageButton}" Command="ScrollBar.PageDownCommand"/>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb MinHeight="32">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border Background="Transparent" Padding="3,2">
+                                                        <Border x:Name="Bar" CornerRadius="3" Background="{StaticResource SubtleButton}"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bar" Property="Background" Value="{StaticResource SubtleButtonHover}"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsDragging" Value="True">
+                                                            <Setter TargetName="Bar" Property="Background" Value="{StaticResource MutedText}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="MenuCheckBoxStyle" TargetType="CheckBox">
             <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
             <Setter Property="Margin" Value="8,4"/>
@@ -71,6 +147,7 @@
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
             <Setter Property="PagePadding" Value="0"/>
+            <Setter Property="TextAlignment" Value="Left"/>
             <Style.Resources>
                 <Style TargetType="Paragraph">
                     <Setter Property="Margin" Value="0,0,0,4"/>
@@ -101,15 +178,27 @@
                      control, not FlowDocument text - it needs its own implicit style since the
                      Run/Span/Paragraph styles above don't reach into a hosted UIElement. -->
                 <Style TargetType="ae:TextEditor">
-                    <Setter Property="Background" Value="{StaticResource BorderColor}"/>
+                    <Setter Property="Background" Value="{StaticResource PanelBackground}"/>
                     <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
                     <Setter Property="FontFamily" Value="Consolas"/>
                     <Setter Property="FontSize" Value="12"/>
                     <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="Padding" Value="8"/>
+                    <Setter Property="Padding" Value="10,8"/>
                     <Setter Property="WordWrap" Value="True"/>
                     <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
                     <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ae:TextEditor">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                    <ScrollViewer x:Name="PART_ScrollViewer" Focusable="False" CanContentScroll="True"
+                                                  VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"
+                                                  HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
+                                                  Content="{Binding TextArea, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
                 </Style>
             </Style.Resources>
         </Style>
@@ -118,187 +207,127 @@
         <!-- Main Content -->
         <DockPanel>
             <!-- Header -->
-            <Grid DockPanel.Dock="Top" Background="{StaticResource HeaderBackground}" Height="80">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="30,0">
-                    <Grid Width="50" Height="50" Margin="0,0,15,0">
-                        <Ellipse Fill="{StaticResource Accent}">
-                            <Ellipse.Effect>
-                                <DropShadowEffect Color="#4F46E5" Opacity="0.3" BlurRadius="15" ShadowDepth="0"/>
-                            </Ellipse.Effect>
-                        </Ellipse>
-                        <TextBlock Text="🔔" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Grid>
+            <Grid DockPanel.Dock="Top" Background="{StaticResource HeaderBackground}" Height="72">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-                    <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
-                        <TextBlock Text="Notification Center" FontSize="24" FontWeight="Bold" Foreground="{StaticResource PrimaryText}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse x:Name="StatusIndicator" Width="8" Height="8" Fill="#EF4444" Margin="0,2,5,0"/>
-                            <TextBlock x:Name="StatusTextBlock" Text="Disconnected" FontSize="12" Foreground="{StaticResource MutedText}"/>
-                        </StackPanel>
+                <StackPanel VerticalAlignment="Center" Margin="20,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Notifications" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource PrimaryText}"/>
+                        <Border x:Name="MessageCountBadge" Background="{StaticResource SubtleButton}" CornerRadius="9" Height="18" MinWidth="18"
+                                Padding="6,0" Margin="10,3,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="MessageCountTextBlock" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SecondaryText}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
                     </StackPanel>
+                    <DockPanel Margin="0,3,0,0">
+                        <Ellipse x:Name="StatusIndicator" Width="8" Height="8" Fill="#EF4444" Margin="0,2,6,0"/>
+                        <TextBlock x:Name="StatusTextBlock" Text="Disconnected" FontSize="12" Foreground="{StaticResource MutedText}"/>
+                        <TextBlock x:Name="ServerUrlDisplay" FontSize="12" Foreground="{StaticResource MutedText}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
                 </StackPanel>
 
-                <Button x:Name="OptionsMenuButton" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0"
-                        Content="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="18" Width="40" Height="40"
-                        BorderThickness="0" Cursor="Hand" Click="ShowOptionsMenu_Click" ToolTip="Options">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <!-- Set here and not on the button, otherwise the hover trigger has no effect -->
-                            <Setter Property="Background" Value="Transparent"/>
-                            <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource SubtleButton}"/>
-                                    <Setter Property="Foreground" Value="{StaticResource PrimaryText}"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <Button x:Name="ClearMessagesButton" Content="Clear all" Style="{StaticResource HeaderButtonStyle}"
+                            FontSize="13" Padding="12,0" Margin="0,0,4,0" Click="ClearMessagesButton_Click"/>
+                    <Button x:Name="OptionsMenuButton" Content="&#xE713;" Style="{StaticResource HeaderButtonStyle}"
+                            FontFamily="Segoe MDL2 Assets" FontSize="16" Width="36" ToolTip="Options" Click="ShowOptionsMenu_Click"/>
+                </StackPanel>
             </Grid>
 
             <!-- Messages Area -->
-            <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" Margin="20,20,20,20">
-                <StackPanel>
-                    <!-- Info Bar -->
-                    <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="20,15" Margin="0,0,0,15">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="MessageCountTextBlock" Text="0 notifications" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource SecondaryText}" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="ServerUrlDisplay" Text="" FontSize="12" Foreground="{StaticResource MutedText}" Margin="15,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-
-                            <Button Grid.Column="1" Content="Clear all" Padding="12,6" BorderThickness="0"
-                                    Foreground="{StaticResource SecondaryText}" FontSize="12" Cursor="Hand"
-                                    Click="ClearMessagesButton_Click">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{TemplateBinding Background}"
-                                                CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Background" Value="{StaticResource SubtleButton}"/>
-                                        <Style.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource SubtleButtonHover}"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </Grid>
-                    </Border>
-
-                    <!-- Messages List -->
-                    <ItemsControl x:Name="MessagesItemsControl">
+            <Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="MessagesItemsControl" Margin="20,16,20,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="20" Margin="0,0,0,12" Cursor="Hand">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource CardHover}"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-
+                                <Border Background="{StaticResource CardBackground}" CornerRadius="10" Margin="0,0,0,8">
                                     <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
+                                        <Border Width="4" CornerRadius="2" Margin="0,12" HorizontalAlignment="Left"
+                                                Background="{Binding PriorityColor}"
+                                                Visibility="{Binding IsImportant, Converter={StaticResource BoolToVis}}"/>
 
-                                        <!-- Icon: per-app image when available, else priority glyph -->
-                                        <Border Grid.Column="0" Width="50" Height="50" CornerRadius="10" Margin="0,0,15,0">
-                                            <Border.Background>
-                                                <MultiBinding Converter="{StaticResource AppIconBrushConverter}">
-                                                    <Binding Path="ApplicationImageUrl"/>
-                                                    <Binding Path="PriorityColor"/>
-                                                </MultiBinding>
-                                            </Border.Background>
-                                            <TextBlock Text="{Binding PriorityIcon}" FontFamily="Segoe MDL2 Assets"
-                                                       FontSize="22" Foreground="White"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                       Visibility="{Binding ShowPriorityIcon, Converter={StaticResource BoolToVis}}"/>
-                                        </Border>
+                                        <Grid Margin="16,14">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <!-- Not Auto, otherwise the icon stretches the title row -->
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
 
-                                        <!-- Content -->
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" TextElement.FontFamily="Segoe UI Emoji, Segoe UI">
-                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource PrimaryText}" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                                            <!-- A read-only TextBox keeps the text selectable -->
-                                            <TextBox Text="{Binding Message, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap"
-                                                     FontSize="13" Foreground="{StaticResource SecondaryText}" Background="Transparent"
-                                                     BorderThickness="0" Padding="0" Margin="-2,0,0,0"
-                                                     VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
-                                                     Visibility="{Binding IsPlainText, Converter={StaticResource BoolToVis}}"
-                                                     PreviewMouseWheel="MessageBody_PreviewMouseWheel"/>
-                                            <mdxam:MarkdownScrollViewer
-                                                Markdown="{Binding Message}"
-                                                Visibility="{Binding IsMarkdown, Converter={StaticResource BoolToVis}}"
-                                                MarkdownStyle="{StaticResource DarkMarkdownStyle}"
-                                                VerticalScrollBarVisibility="Disabled"
-                                                HorizontalScrollBarVisibility="Disabled"
-                                                IsToolBarVisible="False"
-                                                Focusable="False"
-                                                Background="Transparent"
-                                                BorderThickness="0"
-                                                Padding="0"
-                                                PreviewMouseWheel="MessageBody_PreviewMouseWheel"/>
-                                            <TextBlock Text="{Binding AppId}" FontSize="11" Foreground="{StaticResource MutedText}"
-                                                       Margin="0,6,0,0" FontWeight="Medium"/>
-                                        </StackPanel>
-
-                                        <!-- Time & Priority -->
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="15,0,0,0">
-                                            <TextBlock Text="{Binding DateFormatted}" FontSize="11" Foreground="{StaticResource MutedText}"
-                                                       HorizontalAlignment="Right"/>
-                                            <Border Background="{Binding PriorityColor}" CornerRadius="4"
-                                                    Padding="8,3" Margin="0,8,0,0" HorizontalAlignment="Right">
-                                                <TextBlock Text="{Binding priority}" FontSize="11" FontWeight="Bold"
-                                                           Foreground="White"/>
+                                            <!-- Icon: per-app image when available, else priority glyph -->
+                                            <Border Grid.RowSpan="2" Width="40" Height="40" CornerRadius="8" Margin="0,0,14,0" VerticalAlignment="Top">
+                                                <Border.Background>
+                                                    <MultiBinding Converter="{StaticResource AppIconBrushConverter}">
+                                                        <Binding Path="ApplicationImageUrl"/>
+                                                        <Binding Path="PriorityColor"/>
+                                                    </MultiBinding>
+                                                </Border.Background>
+                                                <TextBlock Text="{Binding PriorityIcon}" FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="18" Foreground="White"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Visibility="{Binding ShowPriorityIcon, Converter={StaticResource BoolToVis}}"/>
                                             </Border>
-                                        </StackPanel>
+
+                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                       FontFamily="Segoe UI Emoji, Segoe UI"
+                                                       Foreground="{StaticResource PrimaryText}" TextWrapping="Wrap"/>
+
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="16,2,0,0" Background="Transparent"
+                                                        VerticalAlignment="Top" ToolTip="{Binding Details}">
+                                                <StackPanel Orientation="Horizontal" Visibility="{Binding ShowAppName, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="{Binding AppId}" FontSize="12" Foreground="{StaticResource MutedText}"
+                                                               MaxWidth="180" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="·" FontSize="12" Foreground="{StaticResource MutedText}" Margin="6,0"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding ShortDate}" FontSize="12" Foreground="{StaticResource MutedText}"/>
+                                            </StackPanel>
+
+                                            <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,3,0,0"
+                                                  TextElement.FontFamily="Segoe UI Emoji, Segoe UI">
+                                                <!-- A read-only TextBox keeps the text selectable -->
+                                                <TextBox Text="{Binding Message, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap"
+                                                         FontFamily="Segoe UI Emoji, Segoe UI"
+                                                         FontSize="13" Foreground="{StaticResource SecondaryText}" Background="Transparent"
+                                                         BorderThickness="0" Padding="0" Margin="-2,0,0,0"
+                                                         VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
+                                                         Visibility="{Binding IsPlainText, Converter={StaticResource BoolToVis}}"
+                                                         PreviewMouseWheel="MessageBody_PreviewMouseWheel"/>
+                                                <mdxam:MarkdownScrollViewer
+                                                    Markdown="{Binding Message}"
+                                                    Visibility="{Binding IsMarkdown, Converter={StaticResource BoolToVis}}"
+                                                    MarkdownStyle="{StaticResource DarkMarkdownStyle}"
+                                                    VerticalScrollBarVisibility="Disabled"
+                                                    HorizontalScrollBarVisibility="Disabled"
+                                                    IsToolBarVisible="False"
+                                                    Focusable="False"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Padding="0"
+                                                    PreviewMouseWheel="MessageBody_PreviewMouseWheel"/>
+                                            </Grid>
+                                        </Grid>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </ScrollViewer>
 
-                    <!-- Empty State -->
-                    <Border x:Name="EmptyState" Background="{StaticResource CardBackground}" CornerRadius="12" Padding="40"
-                            Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,40,0,0">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="🔕" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,15"/>
-                            <TextBlock Text="No notifications" FontSize="18" FontWeight="SemiBold"
-                                       Foreground="{StaticResource SecondaryText}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="You're all caught up!" FontSize="13" Foreground="{StaticResource MutedText}"
-                                       HorizontalAlignment="Center" Margin="0,5,0,0"/>
-                        </StackPanel>
-                    </Border>
+                <!-- Empty State -->
+                <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40">
+                    <TextBlock Text="No notifications" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource SecondaryText}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="New messages will appear here" FontSize="13" Foreground="{StaticResource MutedText}"
+                               HorizontalAlignment="Center" Margin="0,4,0,0"/>
                 </StackPanel>
-            </ScrollViewer>
+            </Grid>
         </DockPanel>
 
         <!-- Settings Dialog Overlay -->
