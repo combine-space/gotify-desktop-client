@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -489,9 +490,17 @@ namespace GotifyClient
             UpdateMessageCount();
         }
 
+        private void MessageBody_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (((FlowDocumentScrollViewer)sender).Document is { } document)
+            {
+                EmojiText.Colorize(document);
+            }
+        }
+
         private void MessageBody_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            // TextBox and MarkdownScrollViewer swallow wheel input via their internal
+            // FlowDocumentScrollViewer swallows wheel input via its internal
             // ScrollViewer even with scrollbars hidden - forward it manually
             // so the outer message list keeps scrolling while hovering over a card's message body.
             e.Handled = true;
