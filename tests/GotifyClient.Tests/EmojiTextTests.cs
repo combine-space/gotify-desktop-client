@@ -48,6 +48,20 @@ namespace GotifyClient.Tests
         }
 
         [Fact]
+        public void Keeps_inline_code_tag_and_font_size()
+        {
+            RunInSta(() =>
+            {
+                var paragraph = new Paragraph(new Run("a 🔔 b") { Tag = "CodeSpan" }) { FontSize = 20 };
+
+                EmojiText.Colorize(new FlowDocument(paragraph));
+
+                Assert.All(paragraph.Inlines.OfType<Run>(), run => Assert.Equal("CodeSpan", run.Tag));
+                Assert.All(paragraph.Inlines, inline => Assert.Equal(20, inline.FontSize));
+            });
+        }
+
+        [Fact]
         public void Emoji_are_not_tinted_with_the_text_color()
         {
             RunInSta(() =>

@@ -50,7 +50,6 @@ namespace GotifyClient
                 InsertText(run, text[position..match.Index]);
                 run.SiblingInlines.InsertBefore(run, new EmojiInline
                 {
-                    FontSize = run.FontSize,
                     // Any other color tints the emoji
                     Foreground = Brushes.Black,
                     Text = match.Value

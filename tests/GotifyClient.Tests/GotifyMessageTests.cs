@@ -112,28 +112,31 @@ namespace GotifyClient.Tests
         }
 
         [Fact]
-        public void Short_date_of_today_is_only_the_time()
+        public void Short_date_of_today_is_only_the_local_time()
         {
-            var date = DateTime.Today.AddHours(12);
+            var local = DateTime.Today.AddHours(12);
 
-            Assert.Equal(date.ToString("HH:mm"), new GotifyMessage { date = date }.ShortDate);
+            Assert.Equal(local.ToString("HH:mm"), new GotifyMessage { date = local.ToUniversalTime() }.ShortDate);
         }
 
         [Fact]
         public void Short_date_of_an_earlier_day_includes_the_day()
         {
-            var date = DateTime.Today.AddDays(-2).AddHours(12);
+            var local = DateTime.Today.AddDays(-2).AddHours(12);
 
-            Assert.Equal(date.ToString("dd/MM HH:mm"), new GotifyMessage { date = date }.ShortDate);
+            Assert.Equal(local.ToString("dd/MM HH:mm"), new GotifyMessage { date = local.ToUniversalTime() }.ShortDate);
         }
 
-        [Fact]
-        public void Date_without_timezone_is_treated_as_utc()
+        // A missing conversion is only noticed on machines that do not run in UTC
+        [Theory]
+        [InlineData(DateTimeKind.Utc)]
+        [InlineData(DateTimeKind.Unspecified)]
+        public void Details_show_local_time_and_priority(DateTimeKind kind)
         {
-            var utc = DateTime.UtcNow;
-            var message = new GotifyMessage { date = DateTime.SpecifyKind(utc, DateTimeKind.Unspecified) };
+            var utc = new DateTime(2026, 2, 27, 18, 36, 10, DateTimeKind.Utc);
+            var message = new GotifyMessage { date = DateTime.SpecifyKind(utc, kind), priority = 8 };
 
-            Assert.Equal(new GotifyMessage { date = utc }.Details, message.Details);
+            Assert.Equal($"{utc.ToLocalTime():dd/MM/yyyy HH:mm:ss}\nPriority 8", message.Details);
         }
 
         [Fact]
