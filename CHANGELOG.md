@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Emoji are shown in color, except inside code blocks
+
+### Changed
+
+- New look: compact header with message count, dark title bar, slim scrollbar and dark checkboxes in the options menu
+- Message cards show a colored strip for priority 4 and higher, as in the Gotify web UI. The exact priority and full date are in the tooltip of the time
+- Messages from today show only the time, and the app name is hidden if it repeats the title
+- "Clear all" is only visible when there are messages
+- The about dialog matches the dark design and opens without a system sound
+
+### Fixed
+
+- Messages are only rendered as markdown if the sender marks them as such, plain text keeps its line breaks and `#` characters
+- Options menu entries are readable on hover, and buttons react to the mouse
+- Message text is left-aligned instead of justified
+- Message cards no longer show a hand cursor, as they are not clickable
+
 ## [1.3.0] - 2026-12-26
 
 ### Added
