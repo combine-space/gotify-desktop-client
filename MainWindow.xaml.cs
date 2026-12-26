@@ -225,6 +225,7 @@ namespace GotifyClient
             if (string.IsNullOrEmpty(serverUrl) || string.IsNullOrEmpty(clientToken))
             {
                 SettingsStatusText.Text = "Please enter the server URL and token.";
+                SettingsStatusText.Foreground = (System.Windows.Media.Brush)FindResource("DangerText");
                 return;
             }
 
@@ -232,7 +233,7 @@ namespace GotifyClient
             {
                 SaveSettingsButton.IsEnabled = false;
                 SettingsStatusText.Text = "Connecting...";
-                SettingsStatusText.Foreground = System.Windows.Media.Brushes.Blue;
+                SettingsStatusText.Foreground = (System.Windows.Media.Brush)FindResource("MutedText");
 
                 StopReconnectLoop();
                 await TestConnection();
@@ -245,7 +246,7 @@ namespace GotifyClient
             catch (Exception ex)
             {
                 SettingsStatusText.Text = $"Error: {ex.Message}";
-                SettingsStatusText.Foreground = System.Windows.Media.Brushes.Red;
+                SettingsStatusText.Foreground = (System.Windows.Media.Brush)FindResource("DangerText");
                 UpdateConnectionStatus(false);
             }
             finally

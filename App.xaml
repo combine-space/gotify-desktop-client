@@ -14,5 +14,7 @@
         <SolidColorBrush x:Key="SubtleButton" Color="#374151"/>
         <SolidColorBrush x:Key="SubtleButtonHover" Color="#4B5563"/>
         <SolidColorBrush x:Key="Accent" Color="#6366F1"/>
+        <SolidColorBrush x:Key="AccentHover" Color="#4338CA"/>
+        <SolidColorBrush x:Key="DangerText" Color="#F87171"/>
     </Application.Resources>
 </Application>
