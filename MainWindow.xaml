@@ -247,8 +247,16 @@
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" TextElement.FontFamily="Segoe UI Emoji, Segoe UI">
                                             <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
                                                        Foreground="{StaticResource PrimaryText}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                            <!-- A read-only TextBox keeps the text selectable -->
+                                            <TextBox Text="{Binding Message, Mode=OneWay}" IsReadOnly="True" IsTabStop="False" TextWrapping="Wrap"
+                                                     FontSize="13" Foreground="{StaticResource SecondaryText}" Background="Transparent"
+                                                     BorderThickness="0" Padding="0" Margin="-2,0,0,0"
+                                                     VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
+                                                     Visibility="{Binding IsPlainText, Converter={StaticResource BoolToVis}}"
+                                                     PreviewMouseWheel="MessageBody_PreviewMouseWheel"/>
                                             <mdxam:MarkdownScrollViewer
                                                 Markdown="{Binding Message}"
+                                                Visibility="{Binding IsMarkdown, Converter={StaticResource BoolToVis}}"
                                                 MarkdownStyle="{StaticResource DarkMarkdownStyle}"
                                                 VerticalScrollBarVisibility="Disabled"
                                                 HorizontalScrollBarVisibility="Disabled"
@@ -257,7 +265,7 @@
                                                 Background="Transparent"
                                                 BorderThickness="0"
                                                 Padding="0"
-                                                PreviewMouseWheel="MarkdownScrollViewer_PreviewMouseWheel"/>
+                                                PreviewMouseWheel="MessageBody_PreviewMouseWheel"/>
                                             <TextBlock Text="{Binding AppId}" FontSize="11" Foreground="{StaticResource MutedText}"
                                                        Margin="0,6,0,0" FontWeight="Medium"/>
                                         </StackPanel>

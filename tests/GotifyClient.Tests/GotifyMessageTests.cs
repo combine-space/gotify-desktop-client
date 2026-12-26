@@ -42,6 +42,22 @@ namespace GotifyClient.Tests
             Assert.Equal("App #7", message.AppId);
         }
 
+        [Theory]
+        [InlineData("""{ "extras": { "client::display": { "contentType": "text/markdown" } } }""", true)]
+        [InlineData("""{ "extras": { "client::display": { "contentType": "text/plain" } } }""", false)]
+        [InlineData("""{ "extras": { "client::display": { "contentType": 1 } } }""", false)]
+        [InlineData("""{ "extras": { "client::display": "text/markdown" } }""", false)]
+        [InlineData("""{ "extras": { "client::notification": { "click": {} } } }""", false)]
+        [InlineData("""{ "extras": null }""", false)]
+        [InlineData("{}", false)]
+        public void Only_marked_messages_are_markdown(string json, bool expected)
+        {
+            var message = JsonSerializer.Deserialize<GotifyMessage>(json);
+
+            Assert.Equal(expected, message.IsMarkdown);
+            Assert.Equal(!expected, message.IsPlainText);
+        }
+
         [Fact]
         public void Application_name_replaces_id()
         {

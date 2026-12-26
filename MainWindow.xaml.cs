@@ -468,10 +468,10 @@ namespace GotifyClient
             UpdateMessageCount();
         }
 
-        private void MarkdownScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        private void MessageBody_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            // FlowDocumentScrollViewer (base of MarkdownScrollViewer) swallows wheel input
-            // via its internal ScrollViewer even with scrollbars hidden - forward it manually
+            // TextBox and MarkdownScrollViewer swallow wheel input via their internal
+            // ScrollViewer even with scrollbars hidden - forward it manually
             // so the outer message list keeps scrolling while hovering over a card's message body.
             e.Handled = true;
             var eventArg = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
@@ -535,6 +535,7 @@ namespace GotifyClient
         public string title { get; set; }
         public int priority { get; set; }
         public DateTime date { get; set; }
+        public Dictionary<string, JsonElement> extras { get; set; }
 
         public string ApplicationName { get; set; }
         public string ApplicationImageUrl { get; set; }
@@ -555,6 +556,17 @@ namespace GotifyClient
         public bool ShowPriorityIcon => !HasApplicationImage;
         public string Title => title ?? "No title";
         public string Message => message ?? "";
+
+        // Gotify messages are plain text unless the sender marks them as markdown
+        public bool IsMarkdown =>
+            extras != null
+            && extras.TryGetValue("client::display", out var display)
+            && display.ValueKind == JsonValueKind.Object
+            && display.TryGetProperty("contentType", out var contentType)
+            && contentType.ValueKind == JsonValueKind.String
+            && contentType.GetString() == "text/markdown";
+        public bool IsPlainText => !IsMarkdown;
+
         public string DateFormatted => GetLocalDate().ToString("dd/MM/yyyy HH:mm:ss");
 
         public string PriorityColor
