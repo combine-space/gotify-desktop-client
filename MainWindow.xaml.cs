@@ -24,7 +24,7 @@ namespace GotifyClient
     {
         private NotifyIcon notifyIcon;
         private GotifyConnection connection;
-        private CancellationTokenSource reconnectCts;
+        private readonly ReconnectLoop reconnectLoop;
         private ObservableCollection<GotifyMessage> messages;
         private string serverUrl;
         private string clientToken;
@@ -34,11 +34,11 @@ namespace GotifyClient
         private bool windowsNotificationsEnabled = true;
         private Dictionary<int, string> applicationNames = new Dictionary<int, string>();
         private Dictionary<int, string> applicationImageUrls = new Dictionary<int, string>();
-        private static readonly int[] ReconnectDelaysSeconds = { 3, 6, 12, 30, 60 };
 
         public MainWindow()
         {
             InitializeComponent();
+            reconnectLoop = new ReconnectLoop(ConnectWebSocket, status => UpdateConnectionStatus(false, status));
             InitializeSystemTray();
             messages = new ObservableCollection<GotifyMessage>();
             MessagesItemsControl.ItemsSource = messages;
@@ -65,7 +65,7 @@ namespace GotifyClient
             if (e.Mode == PowerModes.Resume && !string.IsNullOrEmpty(serverUrl) && !string.IsNullOrEmpty(clientToken))
             {
                 // The old connection can look open for minutes after standby, so always replace it
-                Dispatcher.BeginInvoke(() => StartReconnectLoop(immediately: true));
+                Dispatcher.BeginInvoke(() => reconnectLoop.Start(immediately: true));
             }
         }
 
@@ -90,7 +90,7 @@ namespace GotifyClient
                 }
                 catch
                 {
-                    StartReconnectLoop();
+                    _ = reconnectLoop.Start();
                 }
             }
         }
@@ -155,7 +155,7 @@ namespace GotifyClient
 
         private void QuitApplication()
         {
-            StopReconnectLoop();
+            reconnectLoop.Stop();
             DisconnectWebSocket();
             notifyIcon.Visible = false;
             notifyIcon.Dispose();
@@ -180,7 +180,7 @@ namespace GotifyClient
             }
             else
             {
-                StopReconnectLoop();
+                reconnectLoop.Stop();
                 DisconnectWebSocket();
                 notifyIcon.Dispose();
             }
@@ -257,7 +257,7 @@ namespace GotifyClient
                 SettingsStatusText.Text = "Connecting...";
                 SettingsStatusText.Foreground = (System.Windows.Media.Brush)FindResource("MutedText");
 
-                StopReconnectLoop();
+                reconnectLoop.Stop();
                 await TestConnection();
                 SaveConfiguration();
                 await ConnectWebSocket();
@@ -362,7 +362,7 @@ namespace GotifyClient
         {
             if (await source.ReceiveAsync(AddMessage))
             {
-                await Dispatcher.InvokeAsync(() => StartReconnectLoop());
+                await Dispatcher.InvokeAsync(() => reconnectLoop.Start());
             }
         }
 
@@ -382,63 +382,6 @@ namespace GotifyClient
                 ShowNotification(message);
                 PlayNotificationSound();
             });
-        }
-
-        private void StartReconnectLoop(bool immediately = false)
-        {
-            StopReconnectLoop();
-            reconnectCts = new CancellationTokenSource();
-            var token = reconnectCts.Token;
-            _ = Task.Run(() => ReconnectLoop(immediately, token));
-        }
-
-        private void StopReconnectLoop()
-        {
-            reconnectCts?.Cancel();
-            reconnectCts?.Dispose();
-            reconnectCts = null;
-        }
-
-        private async Task ReconnectLoop(bool immediately, CancellationToken token)
-        {
-            int attempt = 0;
-
-            while (!token.IsCancellationRequested)
-            {
-                if (!immediately)
-                {
-                    int delaySeconds = ReconnectDelaysSeconds[Math.Min(attempt, ReconnectDelaysSeconds.Length - 1)];
-                    UpdateConnectionStatus(false, $"Reconnecting in {delaySeconds}s...");
-
-                    try
-                    {
-                        await Task.Delay(TimeSpan.FromSeconds(delaySeconds), token);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        return;
-                    }
-
-                    attempt++;
-                }
-                immediately = false;
-
-                if (token.IsCancellationRequested)
-                {
-                    return;
-                }
-
-                try
-                {
-                    UpdateConnectionStatus(false, "Reconnecting...");
-                    await ConnectWebSocket();
-                    return;
-                }
-                catch
-                {
-                    // Try again after the next delay
-                }
-            }
         }
 
         private void ShowNotification(GotifyMessage message)
