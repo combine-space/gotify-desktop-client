@@ -35,19 +35,14 @@
       "automerge": true
     },
     {
-      "description": "The SDK version in the workflows decides which .NET runtime is bundled with a release",
+      "description": "The SDK version in the workflows decides which .NET runtime is bundled with a release. Stay on .NET 10 LTS, a new major also needs a new TargetFramework",
       "matchDatasources": ["dotnet-version"],
+      "allowedVersions": "<11",
       "addLabels": ["renovate/dotnet"],
       "semanticCommitType": "fix",
       "prBodyNotes": [
         "Updates the .NET runtime bundled with the app. Users only get it with a new release: after merging, bump `<Version>` in `GotifyClient.csproj` and add the runtime update to `CHANGELOG.md`."
       ]
-    },
-    {
-      "description": "A new .NET major also needs a new TargetFramework in the project files",
-      "matchDatasources": ["dotnet-version"],
-      "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true
     }
   ]
 }
