@@ -2,41 +2,72 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is_new: ${{ steps.version.outputs.is_new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check for a new version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' GotifyClient.csproj)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected version '$version' in GotifyClient.csproj"
+            exit 1
+          fi
+
+          # The API returns every tag starting with this name, so compare the full ref
+          tags="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" --jq '.[].ref')"
+          if grep -qxF "refs/tags/v$version" <<< "$tags"; then is_new=false; else is_new=true; fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "is_new=$is_new" >> "$GITHUB_OUTPUT"
+          echo "Version $version, new: $is_new" >> "$GITHUB_STEP_SUMMARY"
+
   release:
+    needs: check
+    if: needs.check.outputs.is_new == 'true'
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     defaults:
       run:
         shell: bash
     env:
-      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: v${{ needs.check.outputs.version }}
       PUBLISH_DIR: bin/Release/net10.0-windows/win-x64/publish
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check version and extract release notes
+      - name: Extract release notes
         run: |
-          version="${TAG#v}"
-          project_version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' GotifyClient.csproj)"
-          if [[ "$project_version" != "$version" ]]; then
-            echo "::error::Tag $TAG does not match <Version>$project_version</Version> in GotifyClient.csproj"
-            exit 1
-          fi
-
           # Windows checkouts use CRLF
-          changes="$(tr -d '\r' < CHANGELOG.md | awk -v heading="## [$version]" '
+          changes="$(tr -d '\r' < CHANGELOG.md | awk -v heading="## [$VERSION]" '
             /^## \[/ || /^\[[^]]+\]: / { found = index($0, heading) == 1; next }
             found')"
           if [[ -z "${changes//[[:space:]]/}" ]]; then
-            echo "::error::CHANGELOG.md has no entries for $version"
+            echo "::error::CHANGELOG.md has no entries for $VERSION"
             exit 1
           fi
           printf 'No .NET runtime required - extract the zip and run GotifyClient.exe.\n%s\n' "$changes" > notes.md
@@ -67,9 +98,9 @@ jobs:
           Compress-Archive -Path ($files | ForEach-Object { Join-Path $env:PUBLISH_DIR $_ }) -DestinationPath $zip
           Get-FileHash $zip | Format-List
 
-      - name: Create GitHub release
+      - name: Create tag and GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" "GotifyClient-$TAG-win-x64.zip" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file notes.md
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
