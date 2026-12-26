@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Linq;
 using System.Media;
 using System.Net.Http;
@@ -25,7 +24,7 @@ namespace GotifyClient
         private ObservableCollection<GotifyMessage> messages;
         private string serverUrl;
         private string clientToken;
-        private const string ConfigFile = "gotify_config.json";
+        private readonly ConfigStore configStore = ConfigStore.CreateDefault();
         private bool soundNotificationsEnabled = true;
         private bool windowsNotificationsEnabled = true;
         private Dictionary<int, string> applicationNames = new Dictionary<int, string>();
@@ -144,14 +143,18 @@ namespace GotifyClient
         {
             try
             {
-                if (File.Exists(ConfigFile))
+                var config = configStore.Load();
+                if (config != null)
                 {
-                    var json = File.ReadAllText(ConfigFile);
-                    var config = JsonSerializer.Deserialize<ConfigData>(json);
                     serverUrl = config.ServerUrl;
                     clientToken = config.Token;
                     ServerUrlTextBox.Text = serverUrl;
                     TokenPasswordBox.Password = clientToken;
+                }
+
+                if (configStore.Warning != null)
+                {
+                    System.Windows.MessageBox.Show(configStore.Warning, "Configuration", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             catch (Exception ex)
@@ -164,13 +167,7 @@ namespace GotifyClient
         {
             try
             {
-                var config = new ConfigData
-                {
-                    ServerUrl = serverUrl,
-                    Token = clientToken
-                };
-                var json = JsonSerializer.Serialize(config);
-                File.WriteAllText(ConfigFile, json);
+                configStore.Save(new ConfigData { ServerUrl = serverUrl, Token = clientToken });
             }
             catch (Exception ex)
             {
@@ -589,11 +586,5 @@ namespace GotifyClient
         public string name { get; set; }
         public string image { get; set; }
         public string description { get; set; }
-    }
-
-    public class ConfigData
-    {
-        public string ServerUrl { get; set; }
-        public string Token { get; set; }
     }
 }

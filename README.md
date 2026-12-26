@@ -25,7 +25,7 @@ Requires Windows 10/11 (x64). No .NET installation needed.
 1. In the Gotify web UI, open **Clients**, create a client and copy its token. An application token does not work, it can only send messages.
 2. In the app, open the settings (gear icon), enter the server URL (e.g. `https://gotify.example.com`) and the client token, then click **Connect**.
 
-The settings are saved to `gotify_config.json` next to the exe. The token is stored there in plain text, so keep the file private.
+The settings are saved to `%APPDATA%\GotifyClient\config.json`. The token is encrypted with Windows DPAPI, so only your Windows user on this PC can read it.
 
 ## Good to know
 

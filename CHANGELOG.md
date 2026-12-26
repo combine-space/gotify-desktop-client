@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Settings moved to `%APPDATA%\GotifyClient\config.json`; an existing `gotify_config.json` is taken over and deleted on the first start. Going back to an older version requires entering the server URL and token again.
+
+### Fixed
+
+- Settings no longer depend on the folder the app is started from
+- A crash while saving can no longer damage the settings
+
+### Security
+
+- The client token is stored encrypted (Windows DPAPI) instead of in plain text
+- The client token is sent as a header instead of in the WebSocket URL, which could end up in server or proxy logs
+
 ## [1.2.2] - 2026-12-26
 
 ### Fixed
