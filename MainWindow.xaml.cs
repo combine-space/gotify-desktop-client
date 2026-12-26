@@ -5,12 +5,15 @@ using System.ComponentModel;
 using System.Linq;
 using System.Media;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -21,7 +24,7 @@ namespace GotifyClient
     {
         private NotifyIcon notifyIcon;
         private GotifyConnection connection;
-        private CancellationTokenSource reconnectCts;
+        private readonly ReconnectLoop reconnectLoop;
         private ObservableCollection<GotifyMessage> messages;
         private string serverUrl;
         private string clientToken;
@@ -31,28 +34,27 @@ namespace GotifyClient
         private bool windowsNotificationsEnabled = true;
         private Dictionary<int, string> applicationNames = new Dictionary<int, string>();
         private Dictionary<int, string> applicationImageUrls = new Dictionary<int, string>();
-        private static readonly int[] ReconnectDelaysSeconds = { 3, 6, 12, 30, 60 };
 
         public MainWindow()
         {
             InitializeComponent();
+            reconnectLoop = new ReconnectLoop(ConnectWebSocket, status => UpdateConnectionStatus(false, status));
             InitializeSystemTray();
             messages = new ObservableCollection<GotifyMessage>();
             MessagesItemsControl.ItemsSource = messages;
             LoadConfiguration();
-            UpdateEmptyState();
+            UpdateMessageCount();
             AutostartMenuItem.IsChecked = autostart.IsEnabled;
 
-            // If config exists, display server URL in header
             if (!string.IsNullOrEmpty(serverUrl) && !string.IsNullOrEmpty(clientToken))
             {
-                ServerUrlDisplay.Text = $"• {serverUrl}";
+                ShowServerUrl();
             }
 
-            // Timer to refresh relative timestamps every minute
+            // Today's messages show only the time, so they need an update after midnight
             var timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMinutes(1);
-            timer.Tick += (s, e) => RefreshRelativeTimes();
+            timer.Tick += (s, e) => RefreshDates();
             timer.Start();
 
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -63,7 +65,7 @@ namespace GotifyClient
             if (e.Mode == PowerModes.Resume && !string.IsNullOrEmpty(serverUrl) && !string.IsNullOrEmpty(clientToken))
             {
                 // The old connection can look open for minutes after standby, so always replace it
-                Dispatcher.BeginInvoke(() => StartReconnectLoop(immediately: true));
+                Dispatcher.BeginInvoke(() => reconnectLoop.Start(immediately: true));
             }
         }
 
@@ -88,23 +90,43 @@ namespace GotifyClient
                 }
                 catch
                 {
-                    StartReconnectLoop();
+                    _ = reconnectLoop.Start();
                 }
             }
         }
 
-        private void RefreshRelativeTimes()
+        private void RefreshDates()
         {
             foreach (var message in messages)
             {
-                message.UpdateRelativeTime();
+                message.RefreshShortDate();
             }
         }
 
-        private void UpdateEmptyState()
+        private void ShowServerUrl()
         {
-            EmptyState.Visibility = messages.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ServerUrlDisplay.Text = $" · {serverUrl.Split("://").Last()}";
+            ServerUrlDisplay.ToolTip = serverUrl;
         }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+
+            // Windows versions that do not know an attribute ignore it
+            var handle = new WindowInteropHelper(this).Handle;
+            int darkMode = 1;
+            DwmSetWindowAttribute(handle, DwmUseImmersiveDarkMode, ref darkMode, sizeof(int));
+            var header = ((SolidColorBrush)FindResource("HeaderBackground")).Color;
+            int captionColor = header.R | header.G << 8 | header.B << 16;
+            DwmSetWindowAttribute(handle, DwmCaptionColor, ref captionColor, sizeof(int));
+        }
+
+        private const int DwmUseImmersiveDarkMode = 20;
+        private const int DwmCaptionColor = 35;
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
         private void InitializeSystemTray()
         {
@@ -133,7 +155,7 @@ namespace GotifyClient
 
         private void QuitApplication()
         {
-            StopReconnectLoop();
+            reconnectLoop.Stop();
             DisconnectWebSocket();
             notifyIcon.Visible = false;
             notifyIcon.Dispose();
@@ -158,7 +180,7 @@ namespace GotifyClient
             }
             else
             {
-                StopReconnectLoop();
+                reconnectLoop.Stop();
                 DisconnectWebSocket();
                 notifyIcon.Dispose();
             }
@@ -225,6 +247,7 @@ namespace GotifyClient
             if (string.IsNullOrEmpty(serverUrl) || string.IsNullOrEmpty(clientToken))
             {
                 SettingsStatusText.Text = "Please enter the server URL and token.";
+                SettingsStatusText.Foreground = (System.Windows.Media.Brush)FindResource("DangerText");
                 return;
             }
 
@@ -232,20 +255,20 @@ namespace GotifyClient
             {
                 SaveSettingsButton.IsEnabled = false;
                 SettingsStatusText.Text = "Connecting...";
-                SettingsStatusText.Foreground = System.Windows.Media.Brushes.Blue;
+                SettingsStatusText.Foreground = (System.Windows.Media.Brush)FindResource("MutedText");
 
-                StopReconnectLoop();
+                reconnectLoop.Stop();
                 await TestConnection();
                 SaveConfiguration();
                 await ConnectWebSocket();
 
                 SettingsOverlay.Visibility = Visibility.Collapsed;
-                ServerUrlDisplay.Text = $"• {serverUrl}";
+                ShowServerUrl();
             }
             catch (Exception ex)
             {
                 SettingsStatusText.Text = $"Error: {ex.Message}";
-                SettingsStatusText.Foreground = System.Windows.Media.Brushes.Red;
+                SettingsStatusText.Foreground = (System.Windows.Media.Brush)FindResource("DangerText");
                 UpdateConnectionStatus(false);
             }
             finally
@@ -339,14 +362,12 @@ namespace GotifyClient
         {
             if (await source.ReceiveAsync(AddMessage))
             {
-                await Dispatcher.InvokeAsync(() => StartReconnectLoop());
+                await Dispatcher.InvokeAsync(() => reconnectLoop.Start());
             }
         }
 
         private void AddMessage(GotifyMessage message)
         {
-            message.UpdateRelativeTime();
-
             // Inject application name if available
             if (applicationNames.ContainsKey(message.appid))
             {
@@ -361,63 +382,6 @@ namespace GotifyClient
                 ShowNotification(message);
                 PlayNotificationSound();
             });
-        }
-
-        private void StartReconnectLoop(bool immediately = false)
-        {
-            StopReconnectLoop();
-            reconnectCts = new CancellationTokenSource();
-            var token = reconnectCts.Token;
-            _ = Task.Run(() => ReconnectLoop(immediately, token));
-        }
-
-        private void StopReconnectLoop()
-        {
-            reconnectCts?.Cancel();
-            reconnectCts?.Dispose();
-            reconnectCts = null;
-        }
-
-        private async Task ReconnectLoop(bool immediately, CancellationToken token)
-        {
-            int attempt = 0;
-
-            while (!token.IsCancellationRequested)
-            {
-                if (!immediately)
-                {
-                    int delaySeconds = ReconnectDelaysSeconds[Math.Min(attempt, ReconnectDelaysSeconds.Length - 1)];
-                    UpdateConnectionStatus(false, $"Reconnecting in {delaySeconds}s...");
-
-                    try
-                    {
-                        await Task.Delay(TimeSpan.FromSeconds(delaySeconds), token);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        return;
-                    }
-
-                    attempt++;
-                }
-                immediately = false;
-
-                if (token.IsCancellationRequested)
-                {
-                    return;
-                }
-
-                try
-                {
-                    UpdateConnectionStatus(false, "Reconnecting...");
-                    await ConnectWebSocket();
-                    return;
-                }
-                catch
-                {
-                    // Try again after the next delay
-                }
-            }
         }
 
         private void ShowNotification(GotifyMessage message)
@@ -456,9 +420,11 @@ namespace GotifyClient
 
         private void UpdateMessageCount()
         {
-            MessageCountTextBlock.Text = messages.Count == 0 ? "No notifications" :
-                                        $"{messages.Count} notification{(messages.Count > 1 ? "s" : "")}";
-            UpdateEmptyState();
+            bool isEmpty = messages.Count == 0;
+            MessageCountTextBlock.Text = messages.Count.ToString();
+            MessageCountBadge.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
+            ClearMessagesButton.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
+            EmptyState.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void ClearMessagesButton_Click(object sender, RoutedEventArgs e)
@@ -467,10 +433,18 @@ namespace GotifyClient
             UpdateMessageCount();
         }
 
-        private void MarkdownScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        private void MessageBody_Loaded(object sender, RoutedEventArgs e)
         {
-            // FlowDocumentScrollViewer (base of MarkdownScrollViewer) swallows wheel input
-            // via its internal ScrollViewer even with scrollbars hidden - forward it manually
+            if (((FlowDocumentScrollViewer)sender).Document is { } document)
+            {
+                EmojiText.Colorize(document);
+            }
+        }
+
+        private void MessageBody_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            // FlowDocumentScrollViewer swallows wheel input via its internal
+            // ScrollViewer even with scrollbars hidden - forward it manually
             // so the outer message list keeps scrolling while hovering over a card's message body.
             e.Handled = true;
             var eventArg = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
@@ -511,18 +485,14 @@ namespace GotifyClient
 
         private void ShowAbout_Click(object sender, RoutedEventArgs e)
         {
-            var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
-            System.Windows.MessageBox.Show(
-                $"Gotify Client v{version}\n\n" +
-                "Native Windows client for Gotify\n" +
-                "Unofficial, community-built - not affiliated with the Gotify project\n\n" +
-                "Built with C# WPF\n" +
-                "MIT License\n\n" +
-                "Gotify logo (c) gotify/logo contributors, licensed under CC BY 4.0",
-                "About",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information
-            );
+            OptionsMenuPopup.IsOpen = false;
+            AboutVersionText.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
+            AboutOverlay.Visibility = Visibility.Visible;
+        }
+
+        private void CloseAbout_Click(object sender, RoutedEventArgs e)
+        {
+            AboutOverlay.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -534,27 +504,39 @@ namespace GotifyClient
         public string title { get; set; }
         public int priority { get; set; }
         public DateTime date { get; set; }
+        public Dictionary<string, JsonElement> extras { get; set; }
 
         public string ApplicationName { get; set; }
         public string ApplicationImageUrl { get; set; }
 
-        private string _relativeTime;
-        public string RelativeTime
-        {
-            get => _relativeTime;
-            set
-            {
-                _relativeTime = value;
-                OnPropertyChanged(nameof(RelativeTime));
-            }
-        }
-
         public string AppId => !string.IsNullOrEmpty(ApplicationName) ? ApplicationName : $"App #{appid}";
+        public bool ShowAppName => !string.Equals(AppId, Title, StringComparison.OrdinalIgnoreCase);
         public bool HasApplicationImage => !string.IsNullOrEmpty(ApplicationImageUrl);
         public bool ShowPriorityIcon => !HasApplicationImage;
         public string Title => title ?? "No title";
         public string Message => message ?? "";
-        public string DateFormatted => GetLocalDate().ToString("dd/MM/yyyy HH:mm:ss");
+
+        // Gotify messages are plain text unless the sender marks them as markdown
+        public bool IsMarkdown =>
+            extras != null
+            && extras.TryGetValue("client::display", out var display)
+            && display.ValueKind == JsonValueKind.Object
+            && display.TryGetProperty("contentType", out var contentType)
+            && contentType.ValueKind == JsonValueKind.String
+            && contentType.GetString() == "text/markdown";
+        public bool IsPlainText => !IsMarkdown;
+
+        public string ShortDate
+        {
+            get
+            {
+                var localDate = GetLocalDate();
+                return localDate.ToString(localDate.Date == DateTime.Today ? "HH:mm" : "dd/MM HH:mm");
+            }
+        }
+
+        public string Details => $"{GetLocalDate():dd/MM/yyyy HH:mm:ss}\nPriority {priority}";
+        public bool IsImportant => priority >= 4;
 
         public string PriorityColor
         {
@@ -563,7 +545,7 @@ namespace GotifyClient
                 return priority switch
                 {
                     >= 8 => "#EF4444", // Red - Urgent
-                    >= 5 => "#F59E0B", // Orange - Important
+                    >= 4 => "#F59E0B", // Orange - Important, same threshold as the Gotify web UI
                     >= 2 => "#3B82F6", // Blue - Normal
                     _ => "#6B7280"     // Grey - Low
                 };
@@ -577,35 +559,14 @@ namespace GotifyClient
                 return priority switch
                 {
                     >= 8 => "", // Segoe MDL2 Assets: Error - urgent
-                    >= 5 => "", // Segoe MDL2 Assets: Warning - important
+                    >= 4 => "", // Segoe MDL2 Assets: Warning - important
                     >= 2 => "", // Segoe MDL2 Assets: Info - normal
                     _ => ""     // Segoe MDL2 Assets: Pin - low/default
                 };
             }
         }
 
-        public GotifyMessage()
-        {
-            UpdateRelativeTime();
-        }
-
-        public void UpdateRelativeTime()
-        {
-            var now = DateTime.Now;
-            var localDate = GetLocalDate();
-            var diff = now - localDate;
-
-            if (diff.TotalMinutes < 1)
-                RelativeTime = "Just now";
-            else if (diff.TotalMinutes < 60)
-                RelativeTime = $"{(int)diff.TotalMinutes} min ago";
-            else if (diff.TotalHours < 24)
-                RelativeTime = $"{(int)diff.TotalHours}h ago";
-            else if (diff.TotalDays < 7)
-                RelativeTime = $"{(int)diff.TotalDays}d ago";
-            else
-                RelativeTime = localDate.ToString("MM/dd");
-        }
+        public void RefreshShortDate() => OnPropertyChanged(nameof(ShortDate));
 
         private DateTime GetLocalDate()
         {

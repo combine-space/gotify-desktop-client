@@ -126,6 +126,38 @@ namespace GotifyClient.Tests
             Assert.NotNull(store.Warning);
         }
 
+        [Theory]
+        [InlineData("")]
+        [InlineData("null")]
+        [InlineData("{ \"ServerUrl\": ")]
+        [InlineData("""{ "ServerUrl": "https://gotify.example.com", "ProtectedToken": "not base64!" }""")]
+        public void Damaged_config_warns_and_can_be_replaced(string content)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
+            File.WriteAllText(ConfigPath, content);
+            var store = CreateStore();
+
+            Assert.Null(store.Load());
+            Assert.NotNull(store.Warning);
+
+            store.Save(new ConfigData { ServerUrl = Url, Token = Token });
+            AssertConfig(store.Load());
+            Assert.Null(store.Warning);
+        }
+
+        [Theory]
+        [InlineData(Url, null)]
+        [InlineData("", Token)]
+        public void Incomplete_legacy_config_is_kept_and_ignored(string serverUrl, string token)
+        {
+            WriteLegacy(LegacyPath, serverUrl, token);
+
+            Assert.Null(CreateStore().Load());
+
+            Assert.True(File.Exists(LegacyPath));
+            Assert.False(File.Exists(ConfigPath));
+        }
+
         private ConfigStore CreateStore() => new(ConfigPath, [LegacyPath, OtherLegacyPath]);
 
         private static void WriteLegacy(string path, string serverUrl, string token) =>
