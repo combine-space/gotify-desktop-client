@@ -6,7 +6,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>GotifyClient</AssemblyName>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <Product>Gotify Windows Client</Product>
     <Description>Native Windows client for Gotify</Description>
     <!-- This project sits in the repo root and would otherwise compile the tests too -->
