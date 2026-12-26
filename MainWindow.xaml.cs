@@ -13,6 +13,7 @@ using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 namespace GotifyClient
 {
@@ -51,6 +52,17 @@ namespace GotifyClient
             timer.Interval = TimeSpan.FromMinutes(1);
             timer.Tick += (s, e) => RefreshRelativeTimes();
             timer.Start();
+
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        }
+
+        private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+        {
+            if (e.Mode == PowerModes.Resume && !string.IsNullOrEmpty(serverUrl) && !string.IsNullOrEmpty(clientToken))
+            {
+                // The old connection can look open for minutes after standby, so always replace it
+                Dispatcher.BeginInvoke(() => StartReconnectLoop(immediately: true));
+            }
         }
 
         private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -313,7 +325,7 @@ namespace GotifyClient
         {
             if (await source.ReceiveAsync(AddMessage))
             {
-                StartReconnectLoop();
+                await Dispatcher.InvokeAsync(() => StartReconnectLoop());
             }
         }
 
@@ -337,11 +349,12 @@ namespace GotifyClient
             });
         }
 
-        private void StartReconnectLoop()
+        private void StartReconnectLoop(bool immediately = false)
         {
             StopReconnectLoop();
             reconnectCts = new CancellationTokenSource();
-            _ = Task.Run(() => ReconnectLoop(reconnectCts.Token));
+            var token = reconnectCts.Token;
+            _ = Task.Run(() => ReconnectLoop(immediately, token));
         }
 
         private void StopReconnectLoop()
@@ -351,23 +364,29 @@ namespace GotifyClient
             reconnectCts = null;
         }
 
-        private async Task ReconnectLoop(CancellationToken token)
+        private async Task ReconnectLoop(bool immediately, CancellationToken token)
         {
             int attempt = 0;
 
             while (!token.IsCancellationRequested)
             {
-                int delaySeconds = ReconnectDelaysSeconds[Math.Min(attempt, ReconnectDelaysSeconds.Length - 1)];
-                UpdateConnectionStatus(false, $"Reconnecting in {delaySeconds}s...");
+                if (!immediately)
+                {
+                    int delaySeconds = ReconnectDelaysSeconds[Math.Min(attempt, ReconnectDelaysSeconds.Length - 1)];
+                    UpdateConnectionStatus(false, $"Reconnecting in {delaySeconds}s...");
 
-                try
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(delaySeconds), token);
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(delaySeconds), token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
+
+                    attempt++;
                 }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
+                immediately = false;
 
                 if (token.IsCancellationRequested)
                 {
@@ -382,7 +401,7 @@ namespace GotifyClient
                 }
                 catch
                 {
-                    attempt++;
+                    // Try again after the next delay
                 }
             }
         }

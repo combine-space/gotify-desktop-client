@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Reconnects right after the PC wakes up from standby
+
 ### Changed
 
 - Settings moved to `%APPDATA%\GotifyClient\config.json`; an existing `gotify_config.json` is taken over and deleted on the first start. Going back to an older version requires entering the server URL and token again.
