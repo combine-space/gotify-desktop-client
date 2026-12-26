@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GotifyClient.csproj" />
+  <Project Path="tests/GotifyClient.Tests/GotifyClient.Tests.csproj" />
+</Solution>

@@ -9,6 +9,8 @@
     <Version>1.2.1</Version>
     <Product>Gotify Windows Client</Product>
     <Description>Native Windows client for Gotify</Description>
+    <!-- This project sits in the repo root and would otherwise compile the tests too -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
     <ApplicationIcon>assets\gotify.ico</ApplicationIcon>
   </PropertyGroup>
 

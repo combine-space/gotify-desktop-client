@@ -40,12 +40,13 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
 dotnet build -c Release
+dotnet test -c Release
 ```
 
 For a self-contained build like the release:
 
 ```bash
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish GotifyClient.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
 Releases bundle the .NET runtime, so runtime security fixes arrive with a new release. They are listed in the [changelog](CHANGELOG.md).
