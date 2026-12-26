@@ -26,6 +26,7 @@ namespace GotifyClient
         private string serverUrl;
         private string clientToken;
         private readonly ConfigStore configStore = ConfigStore.CreateDefault();
+        private readonly Autostart autostart = new Autostart(Environment.ProcessPath);
         private bool soundNotificationsEnabled = true;
         private bool windowsNotificationsEnabled = true;
         private Dictionary<int, string> applicationNames = new Dictionary<int, string>();
@@ -40,6 +41,7 @@ namespace GotifyClient
             MessagesItemsControl.ItemsSource = messages;
             LoadConfiguration();
             UpdateEmptyState();
+            AutostartMenuItem.IsChecked = autostart.IsEnabled;
 
             // If config exists, display server URL in header
             if (!string.IsNullOrEmpty(serverUrl) && !string.IsNullOrEmpty(clientToken))
@@ -65,9 +67,20 @@ namespace GotifyClient
             }
         }
 
-        private async void Window_Loaded(object sender, RoutedEventArgs e)
+        public async void Start(bool minimized)
         {
-            if (!string.IsNullOrEmpty(serverUrl) && !string.IsNullOrEmpty(clientToken))
+            bool isConfigured = !string.IsNullOrEmpty(serverUrl) && !string.IsNullOrEmpty(clientToken);
+
+            if (minimized && isConfigured)
+            {
+                notifyIcon.Visible = true;
+            }
+            else
+            {
+                Show();
+            }
+
+            if (isConfigured)
             {
                 try
                 {
@@ -110,7 +123,7 @@ namespace GotifyClient
             notifyIcon.DoubleClick += (s, e) => ShowWindow();
         }
 
-        private void ShowWindow()
+        public void ShowWindow()
         {
             Show();
             WindowState = WindowState.Normal;
@@ -475,6 +488,19 @@ namespace GotifyClient
         private void ToggleWindowsNotification_Click(object sender, RoutedEventArgs e)
         {
             windowsNotificationsEnabled = WindowsNotificationMenuItem.IsChecked == true;
+        }
+
+        private void ToggleAutostart_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                autostart.SetEnabled(AutostartMenuItem.IsChecked == true);
+            }
+            catch (Exception ex)
+            {
+                AutostartMenuItem.IsChecked = autostart.IsEnabled;
+                System.Windows.MessageBox.Show($"Error changing autostart: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         private void QuitApp_Click(object sender, RoutedEventArgs e)

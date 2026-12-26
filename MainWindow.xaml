@@ -7,7 +7,6 @@
         Title="Gotify Client" Height="750" Width="900"
         Icon="assets/gotify.ico"
         Closing="Window_Closing"
-        Loaded="Window_Loaded"
         StateChanged="Window_StateChanged"
         Background="{StaticResource AppBackground}">
     <Window.Resources>
@@ -388,6 +387,9 @@
                     <CheckBox x:Name="MinimizeToTrayMenuItem" Content="Minimize to tray" IsChecked="True"
                               Foreground="{StaticResource SecondaryText}"
                               Margin="8,4,8,4"/>
+                    <CheckBox x:Name="AutostartMenuItem" Content="Start with Windows"
+                              Foreground="{StaticResource SecondaryText}"
+                              Margin="8,4,8,4" Click="ToggleAutostart_Click"/>
                     <Separator Margin="0,8"/>
                     <Button Content="About" Padding="8,6" Background="Transparent" BorderThickness="0"
                             Foreground="{StaticResource SecondaryText}"

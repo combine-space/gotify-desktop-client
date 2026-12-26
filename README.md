@@ -10,7 +10,7 @@ Small native Windows client (C#, WPF) that receives notifications from a [Gotify
 - Windows notifications with optional sound
 - Markdown rendering, including code blocks
 - App icons, or a priority indicator if an app has none
-- Runs in the system tray
+- Runs in the system tray and can start with Windows
 
 ## Installation
 
@@ -30,8 +30,9 @@ The settings are saved to `%APPDATA%\GotifyClient\config.json`. The token is enc
 ## Good to know
 
 - With **Minimize to tray** enabled (default), closing the window keeps the app running. Use **Quit** in the options or tray menu to exit.
+- **Start with Windows** in the options menu starts the app minimized at logon. After moving the app to another folder, enable it again.
 - **Clear all** only clears the list in the app, the messages stay on the server.
-- After a dropped connection the app retries after 3, 6, 12 and 30 seconds, then every 60 seconds.
+- After a dropped connection the app retries after 3, 6, 12 and 30 seconds, then every 60 seconds. After standby it reconnects right away.
 - Self-signed server certificates only work if Windows trusts them.
 
 ## Build from source

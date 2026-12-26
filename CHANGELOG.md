@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- "Start with Windows" in the options menu, the app then starts minimized to the tray
+- Starting the app again brings up the running window instead of opening a second one
 - Reconnects right after the PC wakes up from standby
 
 ### Changed
