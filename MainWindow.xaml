@@ -60,6 +60,30 @@
             </Style.Triggers>
         </Style>
 
+        <Style x:Key="DialogButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource SubtleButton}"/>
+            <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SubtleButtonHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="ScrollBarPageButton" TargetType="RepeatButton">
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
@@ -380,27 +404,7 @@
                     </StackPanel>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
-                        <Button Content="Cancel" Width="100" Height="38" Margin="0,0,10,0" BorderThickness="0"
-                                Foreground="{StaticResource SecondaryText}" FontSize="14" FontWeight="SemiBold" Cursor="Hand"
-                                Click="CancelSettings_Click">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                </ControlTemplate>
-                            </Button.Template>
-                            <Button.Style>
-                                <Style TargetType="Button">
-                                    <Setter Property="Background" Value="{StaticResource SubtleButton}"/>
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource SubtleButtonHover}"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
+                        <Button Content="Cancel" Style="{StaticResource DialogButtonStyle}" Margin="0,0,10,0" Click="CancelSettings_Click"/>
                         <Button x:Name="SaveSettingsButton" Content="Connect" Width="140" Height="38" BorderThickness="0"
                                 Foreground="White" FontSize="14" FontWeight="SemiBold" Cursor="Hand"
                                 Click="SaveSettings_Click">
@@ -430,6 +434,24 @@
                     </StackPanel>
                 </Grid>
             </Grid>
+        </Grid>
+
+        <!-- About Dialog Overlay, a MessageBox would play a system sound -->
+        <Grid x:Name="AboutOverlay" Background="#DD000000" Visibility="Collapsed">
+            <Border Width="420" Background="{StaticResource PanelBackground}" CornerRadius="16" Padding="30"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="Gotify Client" FontSize="22" FontWeight="Bold" Foreground="{StaticResource PrimaryText}"/>
+                    <TextBlock x:Name="AboutVersionText" FontSize="13" Foreground="{StaticResource MutedText}" Margin="0,4,0,16"/>
+                    <TextBlock Text="A small native Windows client for Gotify. Unofficial and not affiliated with the Gotify project."
+                               FontSize="13" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap"/>
+                    <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,16,0,0">
+                        MIT License<LineBreak/>Gotify logo © gotify/logo contributors, CC BY 4.0
+                    </TextBlock>
+                    <Button Content="Close" Style="{StaticResource DialogButtonStyle}" IsCancel="True"
+                            HorizontalAlignment="Right" Margin="0,20,0,0" Click="CloseAbout_Click"/>
+                </StackPanel>
+            </Border>
         </Grid>
 
         <!-- Options Menu Popup -->
