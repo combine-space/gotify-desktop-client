@@ -41,12 +41,16 @@ namespace GotifyClient
                 legacyPaths.Distinct(StringComparer.OrdinalIgnoreCase));
         }
 
-        // Returns null if nothing has been saved yet
+        // Returns null if nothing usable has been saved yet
         public ConfigData Load()
         {
             Warning = null;
             var config = File.Exists(path) ? Read() : null;
-            if (config != null && config.Token == null)
+            if (config == null && File.Exists(path))
+            {
+                Warning = "The saved settings are damaged. Please enter the server URL and token again.";
+            }
+            else if (config != null && config.Token == null)
             {
                 Warning = "The saved token could not be decrypted. Please enter it again in the settings.";
             }
@@ -107,8 +111,15 @@ namespace GotifyClient
 
         private ConfigData Read()
         {
-            var stored = JsonSerializer.Deserialize<StoredConfig>(File.ReadAllText(path));
-            return new ConfigData { ServerUrl = stored.ServerUrl, Token = Unprotect(stored.ProtectedToken) };
+            try
+            {
+                var stored = JsonSerializer.Deserialize<StoredConfig>(File.ReadAllText(path));
+                return stored == null ? null : new ConfigData { ServerUrl = stored.ServerUrl, Token = Unprotect(stored.ProtectedToken) };
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
 
         private static string Unprotect(byte[] protectedToken)

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Messages are only rendered as markdown if the sender marks them as such, plain text keeps its line breaks and `#` characters
 - Options menu entries are readable on hover, and buttons react to the mouse
+- A damaged settings file shows a clear message instead of a technical error
 - Message text is left-aligned instead of justified
 - Message cards no longer show a hand cursor, as they are not clickable
 
