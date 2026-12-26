@@ -28,6 +28,26 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <local:AppIconBrushConverter x:Key="AppIconBrushConverter"/>
 
+        <Style x:Key="MenuButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource SecondaryText}"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource CardHover}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Self-contained: Style.Resources does not merge across a BasedOn chain in WPF,
              so this can't safely extend MdXaml's built-in styles - it defines everything it needs. -->
         <Style x:Key="DarkMarkdownStyle" TargetType="FlowDocument">
@@ -356,9 +376,7 @@
                PlacementTarget="{Binding ElementName=OptionsMenuButton}">
             <Border Background="{StaticResource CardBackground}" CornerRadius="8" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="8">
                 <StackPanel Width="200">
-                    <Button Content="Connection settings" Padding="8,6" Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource SecondaryText}"
-                            HorizontalContentAlignment="Left" Click="ShowSettings_Click"/>
+                    <Button Content="Connection settings" Style="{StaticResource MenuButtonStyle}" Click="ShowSettings_Click"/>
                     <Separator Margin="0,8"/>
                     <CheckBox x:Name="SoundNotificationMenuItem" Content="Sound notifications" IsChecked="True"
                               Foreground="{StaticResource SecondaryText}"
@@ -373,11 +391,8 @@
                               Foreground="{StaticResource SecondaryText}"
                               Margin="8,4,8,4" Click="ToggleAutostart_Click"/>
                     <Separator Margin="0,8"/>
-                    <Button Content="About" Padding="8,6" Background="Transparent" BorderThickness="0"
-                            Foreground="{StaticResource SecondaryText}"
-                            HorizontalContentAlignment="Left" Click="ShowAbout_Click"/>
-                    <Button Content="Quit" Padding="8,6" Background="Transparent" BorderThickness="0"
-                            HorizontalContentAlignment="Left" Foreground="#F87171" Click="QuitApp_Click"/>
+                    <Button Content="About" Style="{StaticResource MenuButtonStyle}" Click="ShowAbout_Click"/>
+                    <Button Content="Quit" Style="{StaticResource MenuButtonStyle}" Foreground="#F87171" Click="QuitApp_Click"/>
                 </StackPanel>
             </Border>
         </Popup>
