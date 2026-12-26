@@ -2,6 +2,8 @@
 
 Native Windows client in C# WPF to receive notifications from a Gotify server.
 
+> Originally forked from [Linkatplug/Gotify-Windows-Basic-Client](https://github.com/Linkatplug/Gotify-Windows-Basic-Client), now maintained as an independent project.
+
 ## Features
 
 - ✅ WebSocket connection to Gotify with real-time notification reception
@@ -122,13 +124,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the release history. It follows [Keep a Cha
 
 This is an unofficial, community-built client and is not affiliated with the Gotify project.
 
-Based on the C# client by [Linkatplug](https://github.com/Linkatplug/Gotify-Windows-Basic-Client), which has since been rewritten in Rust.
-
 The Gotify logo is used under the [Creative Commons Attribution 4.0 International License](https://github.com/gotify/logo) (c) gotify/logo contributors.
 
 ## License
 
-MIT License - Free to use and modify
+MIT License, see [LICENSE.txt](LICENSE.txt).
 
 ## Support
 

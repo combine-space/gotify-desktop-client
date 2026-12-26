@@ -71,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Initial release of the community fork: WebSocket connection to a Gotify server with real-time notifications
+- Initial release: WebSocket connection to a Gotify server with real-time notifications
 - Native Windows notifications, system tray icon with minimize-to-tray
 - Received message list and automatic configuration persistence
 - Dark theme, auto-connect on startup
