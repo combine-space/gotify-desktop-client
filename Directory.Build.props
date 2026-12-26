@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- Lets editors and builds on Linux load the WPF projects -->
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Windows and WSL builds of the same checkout break each other in shared folders -->
+    <BaseIntermediateOutputPath>obj/linux/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/linux/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+</Project>
