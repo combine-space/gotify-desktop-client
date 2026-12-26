@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Messages longer than 4 KB were lost and caused a reconnect; messages up to 1 MB are now received completely
+- A malformed message no longer drops the connection
+- Connection errors no longer show the client token
+
 ## [1.2.1] - 2026-10-28
 
 ### Changed

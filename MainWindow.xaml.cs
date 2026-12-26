@@ -6,8 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Media;
 using System.Net.Http;
-using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,8 +20,7 @@ namespace GotifyClient
     public partial class MainWindow : Window
     {
         private NotifyIcon notifyIcon;
-        private ClientWebSocket webSocket;
-        private CancellationTokenSource cancellationTokenSource;
+        private GotifyConnection connection;
         private CancellationTokenSource reconnectCts;
         private ObservableCollection<GotifyMessage> messages;
         private string serverUrl;
@@ -254,23 +251,20 @@ namespace GotifyClient
         {
             DisconnectWebSocket();
 
-            cancellationTokenSource = new CancellationTokenSource();
-            webSocket = new ClientWebSocket();
-
-            var wsUrl = serverUrl.Replace("https://", "wss://").Replace("http://", "ws://");
-            var uri = new Uri($"{wsUrl}/stream?token={clientToken}");
+            var newConnection = new GotifyConnection();
+            connection = newConnection;
 
             try
             {
-                await webSocket.ConnectAsync(uri, cancellationTokenSource.Token);
+                await newConnection.ConnectAsync(serverUrl, clientToken);
                 await LoadApplicationNames();
                 UpdateConnectionStatus(true);
 
-                _ = Task.Run(async () => await ReceiveMessages());
+                _ = Task.Run(() => ReceiveMessages(newConnection));
             }
             catch (Exception ex)
             {
-                throw new Exception($"WebSocket connection error\n\nURL: {uri}\n\nDetails: {ex.Message}");
+                throw new Exception($"WebSocket connection error\n\nURL: {serverUrl}\n\nDetails: {ex.Message}");
             }
         }
 
@@ -312,73 +306,38 @@ namespace GotifyClient
         {
             try
             {
-                cancellationTokenSource?.Cancel();
-                webSocket?.Dispose();
+                connection?.Dispose();
                 UpdateConnectionStatus(false);
             }
             catch { }
         }
 
-        private async Task ReceiveMessages()
+        private async Task ReceiveMessages(GotifyConnection source)
         {
-            var buffer = new byte[1024 * 4];
-            var token = cancellationTokenSource.Token;
-            bool unexpectedDisconnect = false;
-
-            try
-            {
-                while (webSocket.State == WebSocketState.Open && !token.IsCancellationRequested)
-                {
-                    var result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
-
-                    if (result.MessageType == WebSocketMessageType.Text)
-                    {
-                        var messageJson = Encoding.UTF8.GetString(buffer, 0, result.Count);
-                        var message = JsonSerializer.Deserialize<GotifyMessage>(messageJson);
-                        if (message == null)
-                        {
-                            continue;
-                        }
-
-                        message.UpdateRelativeTime();
-
-                        // Inject application name if available
-                        if (applicationNames.ContainsKey(message.appid))
-                        {
-                            message.ApplicationName = applicationNames[message.appid];
-                        }
-                        message.ApplicationImageUrl = applicationImageUrls.TryGetValue(message.appid, out var iconUrl) ? iconUrl : null;
-
-                        Dispatcher.Invoke(() =>
-                        {
-                            messages.Insert(0, message);
-                            UpdateMessageCount();
-                            ShowNotification(message);
-                            PlayNotificationSound();
-                        });
-                    }
-                    else if (result.MessageType == WebSocketMessageType.Close)
-                    {
-                        unexpectedDisconnect = !token.IsCancellationRequested;
-                        break;
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // Intentional disconnect (settings change, quit) - no reconnect needed.
-            }
-            catch
-            {
-                unexpectedDisconnect = !token.IsCancellationRequested;
-            }
-
-            UpdateConnectionStatus(false);
-
-            if (unexpectedDisconnect)
+            if (await source.ReceiveAsync(AddMessage))
             {
                 StartReconnectLoop();
             }
+        }
+
+        private void AddMessage(GotifyMessage message)
+        {
+            message.UpdateRelativeTime();
+
+            // Inject application name if available
+            if (applicationNames.ContainsKey(message.appid))
+            {
+                message.ApplicationName = applicationNames[message.appid];
+            }
+            message.ApplicationImageUrl = applicationImageUrls.TryGetValue(message.appid, out var iconUrl) ? iconUrl : null;
+
+            Dispatcher.Invoke(() =>
+            {
+                messages.Insert(0, message);
+                UpdateMessageCount();
+                ShowNotification(message);
+                PlayNotificationSound();
+            });
         }
 
         private void StartReconnectLoop()
