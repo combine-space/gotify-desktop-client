@@ -4,6 +4,8 @@ Small native Windows client (C#, WPF) that receives notifications from a [Gotify
 
 > Originally forked from [Linkatplug/Gotify-Windows-Basic-Client](https://github.com/Linkatplug/Gotify-Windows-Basic-Client), now maintained as an independent project.
 
+![Gotify Client showing a list of notifications](assets/screenshot.png)
+
 ## Features
 
 - Real-time messages over WebSocket, with automatic reconnect
