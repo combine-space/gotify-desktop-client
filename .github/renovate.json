@@ -1,7 +1,48 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>combine-space/renovate-config"],
+  "description": "Standalone on purpose: Renovate cannot read the private shared preset from a public repository",
+  "extends": [
+    "config:recommended",
+    ":disableRateLimiting",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "dependencyDashboard": {
+    "title": "Renovate Dashboard 🤖"
+  },
+  "rebaseWhen": "conflicted",
+  "schedule": ["on saturday"],
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageExtra": "to {{newVersion}}",
   "packageRules": [
+    {
+      "description": "Merge GitHub Actions updates once the CI has passed, but not the .NET SDK",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "semanticCommitScope": "github-action",
+      "addLabels": ["renovate/github-action"]
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "commitMessagePrefix": "feat({{semanticCommitScope}})!:",
+      "commitMessageAction": "update",
+      "labels": ["type/major"]
+    },
+    {
+      "matchUpdateTypes": ["minor"],
+      "semanticCommitType": "feat",
+      "labels": ["type/minor"]
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "semanticCommitType": "fix",
+      "labels": ["type/patch"]
+    },
     {
       "description": "The SDK version in the workflows decides which .NET runtime is bundled with a release. Stay on .NET 10 LTS, a new major also needs a new TargetFramework",
       "matchDatasources": ["dotnet-version"],
